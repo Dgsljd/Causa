@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Johanna</title>
+    <style>
+        /* Estilos generales y fondo del universo */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1b0033 0%, #000000 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Canvas para las estrellas del universo */
+        #universo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Contenedor 3D para el texto */
+        #contenedor-texto {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+            perspective: 1200px; /* Profundidad del 3D */
+            pointer-events: none; /* Para que el mouse detecte toda la pantalla */
+        }
+
+        /* Estilo del texto animado */
+        #mensaje {
+            font-size: 4rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            color: #ff99cc;
+            text-shadow: 0 0 15px #ff3399, 0 0 30px #33ccff, 0 0 45px #ff3399;
+            transition: color 0.5s ease, text-shadow 0.5s ease, transform 0.1s ease-out;
+            transform-style: preserve-3d;
+            max-width: 80%;
+            user-select: none;
+        }
+
+        /* Ajustes para pantallas pequeñas */
+        @media (max-width: 768px) {
+            #mensaje {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="universo"></canvas>
+
+    <div id="contenedor-texto">
+        <h1 id="mensaje">¡Hola Johanna!</h1>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURACIÓN DE LAS FRASES Y COLORES ---
+        const frases = [
+            "¡Hola Johanna!",
+            "¿Qué tal Johana?",
+            "¡Perdón, disculpa... y me haces ese tipo de bromas!",
+            "¡Buenos días!",
+            "¡Buenas tardes!",
+            "¡Buenas noches!",
+            "¡Feliz Año Nuevo!",
+            "¡Feliz Navidad!",
+            "¡Feliz Día, de lo que seaa!",
+            "¡Eres vistera increíble!",
+            "¡No aceptas que soy alto😜 🤭 !",
+            "¡Nunca dejes de brillar!"
+        ];
+
+        const colores = [
+            { texto: "#ff99cc", sombra1: "#ff3399", sombra2: "#33ccff" }, // Rosa principal con azul
+            { texto: "#99ccff", sombra1: "#3366ff", sombra2: "#ff66b2" }, // Azul con rosa
+            { texto: "#ffb3ff", sombra1: "#cc00cc", sombra2: "#00ffff" }, // Magenta y cyan
+            { texto: "#ffffff", sombra1: "#ff66cc", sombra2: "#66ccff" }  // Blanco con brillo rosa/azul
+        ];
+
+        let indiceFrase = 0;
+        let indiceColor = 0;
+        const elementoMensaje = document.getElementById("mensaje");
+
+        // --- 2. LÓGICA DE MOVIMIENTO 3D Y CAMBIO DE TEXTO ---
+        let ultimoX = window.innerWidth / 2;
+        let ultimoY = window.innerHeight / 2;
+        let distanciaAcumulada = 0;
+        const umbralDistancia = 300; // Qué tanto hay que mover el mouse para cambiar la frase
+
+        document.addEventListener("mousemove", (e) => {
+            // Efecto 3D (Inclinación basada en la posición del mouse)
+            let ejeX = (window.innerWidth / 2 - e.pageX) / 15;
+            let ejeY = (window.innerHeight / 2 - e.pageY) / 15;
+            elementoMensaje.style.transform = `rotateY(${ejeX}deg) rotateX(${ejeY}deg) translateZ(50px)`;
+
+            // Calcular distancia movida para cambiar el texto
+            let deltaX = e.pageX - ultimoX;
+            let deltaY = e.pageY - ultimoY;
+            distanciaAcumulada += Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+            if (distanciaAcumulada > umbralDistancia) {
+                // Cambiar frase
+                indiceFrase = (indiceFrase + 1) % frases.length;
+                elementoMensaje.innerText = frases[indiceFrase];
+
+                // Cambiar color
+                indiceColor = (indiceColor + 1) % colores.length;
+                let col = colores[indiceColor];
+                elementoMensaje.style.color = col.texto;
+                elementoMensaje.style.textShadow = `0 0 15px ${col.sombra1}, 0 0 30px ${col.sombra2}, 0 0 45px ${col.sombra1}`;
+                
+                distanciaAcumulada = 0; // Reiniciar contador
+            }
+
+            ultimoX = e.pageX;
+            ultimoY = e.pageY;
+        });
+
+        // Soporte básico para pantallas táctiles (celulares)
+        document.addEventListener("touchmove", (e) => {
+            let touch = e.touches[0];
+            let mouseEvent = new MouseEvent("mousemove", {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            document.dispatchEvent(mouseEvent);
+        });
+
+        // --- 3. CREACIÓN DEL UNIVERSO (ESTRELLAS EN CANVAS) ---
+        const canvas = document.getElementById("universo");
+        const ctx = canvas.getContext("2d");
+        let estrellas = [];
+
+        function redimensionarCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", redimensionarCanvas);
+        redimensionarCanvas();
+
+        // Crear estrellas
+        for (let i = 0; i < 150; i++) {
+            estrellas.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radio: Math.random() * 1.5,
+                velocidadX: (Math.random() - 0.5) * 0.5,
+                velocidadY: (Math.random() - 0.5) * 0.5,
+                brillo: Math.random()
+            });
+        }
+
+        // Animar universo
+        function animarUniverso() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < estrellas.length; i++) {
+                let e = estrellas[i];
+                
+                // Dibujar estrella
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.radio, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${e.brillo})`;
+                ctx.fill();
+
+                // Mover estrella
+                e.x += e.velocidadX;
+                e.y += e.velocidadY;
+
+                // Cambiar brillo suavemente
+                e.brillo += (Math.random() - 0.5) * 0.05;
+                if (e.brillo < 0.1) e.brillo = 0.1;
+                if (e.brillo > 1) e.brillo = 1;
+
+                // Reposicionar si sale de la pantalla
+                if (e.x < 0) e.x = canvas.width;
+                if (e.x > canvas.width) e.x = 0;
+                if (e.y < 0) e.y = canvas.height;
+                if (e.y > canvas.height) e.y = 0;
+            }
+            requestAnimationFrame(animarUniverso);
+        }
+        animarUniverso();
+    </script>
+</body>
+</html>
